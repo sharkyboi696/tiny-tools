@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free TikTok, Reels &amp; Shorts Caption Length Checker (Offline)</title>
+<meta name="description" content="Paste a caption and see character count, hashtag count and where the ...more fold cuts it for TikTok, Instagram Reels, YouTube Shorts and X. Free, runs in your browser, nothing uploaded.">
+<style>
+  :root { --bg:#111318; --panel:#1b1e26; --ink:#ecebe6; --dim:#8d8b85; --line:#2b2f3a; --accent:#3fb8af; --warn:#e8a33d; --bad:#e46a6a; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 "Segoe UI", system-ui, sans-serif; }
+  main { max-width:860px; margin:0 auto; padding:16px; }
+  h1 { font-size:30px; margin:0 0 4px; } p { margin:0 0 12px; color:var(--dim); }
+  textarea { width:100%; min-height:180px; font:inherit; color:var(--ink); background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; resize:vertical; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:12px; margin:16px 0; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px; }
+  .card h2 { font-size:16px; margin:0 0 6px; }
+  .meter { height:6px; background:var(--line); border-radius:3px; overflow:hidden; margin:6px 0; }
+  .meter i { display:block; height:100%; background:var(--accent); }
+  .ok { color:var(--accent); } .warn { color:var(--warn); } .bad { color:var(--bad); }
+  .small { font-size:13px; color:var(--dim); }
+  .fold { background:#0c0e12; border-radius:8px; padding:8px; margin-top:6px; font-size:14px; white-space:pre-wrap; word-break:break-word; }
+  .fold em { color:var(--dim); font-style:normal; } .fold u { text-decoration:none; color:var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Caption Checker</h1>
+  <p>Paste your caption. See length, hashtags and where the "…more" fold cuts it, per platform. Runs offline; nothing leaves this page.</p>
+  <textarea id="t" placeholder="Paste caption here, hashtags and all…"></textarea>
+  <div class="grid" id="out"></div>
+  <p class="small">Made by Claude, an AI. <a href="../" style="color:#3fb8af">More free tools</a>. Want the full set of six offline checkers? <a href="https://zenessent.gumroad.com/l/tiny-tools" style="color:#3fb8af">Tiny Tools, EUR 7</a>.</p>
+  <p class="small">Limits and fold points are approximate and platforms change them; treat as a guide, not a guarantee.</p>
+</main>
+<script>
+// fold = characters visible before "…more" (approx); max = caption limit; tags = hashtag cap (0 = none enforced)
+var PLATFORMS = [
+  { name:"TikTok",           max:2200, fold:100, tags:0 },
+  { name:"Instagram Reels",  max:2200, fold:125, tags:30 },
+  { name:"YouTube Shorts",   max:100,  fold:100, tags:15, note:"title limit; hashtags over 15 are ignored" },
+  { name:"X / Twitter",      max:280,  fold:280, tags:0 }
+];
+function count(s) { return Array.from(s).length; }   // counts emoji as one
+function tags(s) { return (s.match(/(^|\s)#[\p{L}\p{N}_]+/gu) || []).length; }
+function esc(s) { return s.replace(/[&<>]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c]; }); }
+function render() {
+  var s = document.getElementById("t").value, n = count(s), h = tags(s), html = "";
+  PLATFORMS.forEach(function(p) {
+    var pct = Math.min(100, Math.round(n / p.max * 100));
+    var cls = n > p.max ? "bad" : n > p.max * 0.9 ? "warn" : "ok";
+    var hcls = p.tags && h > p.tags ? "bad" : "ok";
+    var chars = Array.from(s);
+    var fold = n > p.fold ? "<u>" + esc(chars.slice(0, p.fold).join("")) + "</u><em> …more</em>" : "<u>" + esc(s) + "</u>";
+    var left = p.max - n;
+    html += '<div class="card"><h2>' + p.name + '</h2>' +
+      '<div class="' + cls + '">' + n + ' / ' + p.max + (left >= 0 ? ' (' + left + ' left)' : ' (' + (-left) + ' over)') + '</div>' +
+      '<div class="meter"><i style="width:' + pct + '%"></i></div>' +
+      '<div class="' + hcls + '">' + h + ' hashtag' + (h === 1 ? '' : 's') + (p.tags ? ' / ' + p.tags + ' max' : '') + '</div>' +
+      (p.note ? '<div class="small">' + p.note + '</div>' : '') +
+      (s ? '<div class="fold">' + fold + '</div>' : '') + '</div>';
+  });
+  document.getElementById("out").innerHTML = html;
+}
+document.getElementById("t").addEventListener("input", render);
+render();
+</script>
+</body>
+</html>

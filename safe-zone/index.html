@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free TikTok, Reels & Shorts Safe Zone Checker</title>
+<meta name="description" content="Drop in a video frame and see where TikTok, Instagram Reels and YouTube Shorts interface elements cover it. Free, offline, nothing uploaded.">
+<style>
+  :root { --bg:#111318; --panel:#1b1e26; --ink:#ecebe6; --dim:#8d8b85; --line:#2b2f3a; --accent:#3fb8af; --block:rgba(230,70,70,.38); }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 "Segoe UI", system-ui, sans-serif; }
+  main { max-width:900px; margin:0 auto; padding:16px; display:grid; gap:20px; grid-template-columns:minmax(0,360px) 1fr; }
+  @media (max-width:720px) { main { grid-template-columns:1fr; } }
+  h1 { font-size:22px; margin:0 0 4px; } p { margin:0 0 12px; color:var(--dim); }
+  .frame { position:relative; aspect-ratio:9/16; width:100%; background:#000; border-radius:12px; overflow:hidden; border:1px solid var(--line); }
+  .frame img, .frame video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .drop { position:absolute; inset:0; display:grid; place-items:center; text-align:center; color:var(--dim); padding:24px; cursor:pointer; }
+  .zone { position:absolute; background:var(--block); pointer-events:none; }
+  .zone.hidden { display:none; }
+  .safe { position:absolute; border:2px dashed var(--accent); pointer-events:none; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  .tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
+  button { font:inherit; color:var(--ink); background:var(--line); border:1px solid transparent; border-radius:8px; padding:8px 14px; cursor:pointer; }
+  button[aria-pressed="true"] { border-color:var(--accent); color:var(--accent); }
+  label { display:flex; align-items:center; gap:8px; margin:8px 0; }
+  .nums { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-top:12px; }
+  .nums label { flex-direction:column; align-items:flex-start; gap:2px; font-size:13px; color:var(--dim); }
+  input[type=number] { width:100%; font:inherit; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:6px; }
+  small { color:var(--dim); }
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <div class="frame" id="frame">
+      <div class="drop" id="drop">Drop an image or video here<br>or click to choose<br><small>everything stays on your computer</small></div>
+      <div class="zone" id="zTop"></div><div class="zone" id="zBottom"></div>
+      <div class="zone" id="zLeft"></div><div class="zone" id="zRight"></div>
+      <div class="safe" id="safe"></div>
+    </div>
+    <input type="file" id="file" accept="image/*,video/*" hidden>
+  </div>
+  <div class="panel">
+    <h1>Safe Zone Checker</h1>
+    <p>Red is where the app's buttons, captions and username sit on top of your video. Keep faces and text inside the dashed box.</p>
+    <div class="tabs" id="tabs"></div>
+    <label><input type="checkbox" id="show" checked> Show covered areas</label>
+    <div class="nums" id="nums"></div>
+    <p style="margin-top:12px"><small>Margins are % of a 1080×1920 frame. Platforms move their UI around, so these are close estimates. Edit them if your app looks different.</small></p>
+  </div>
+</main>
+<script>
+// % of frame covered by UI on each side: [top, bottom, left, right]
+const PRESETS = {
+  'TikTok': [7, 20, 4, 12],
+  'Reels':  [12, 22, 3, 10],
+  'Shorts': [8, 18, 3, 12]
+};
+const SIDES = ['top', 'bottom', 'left', 'right'];
+const $ = id => document.getElementById(id);
+let current = 'TikTok', m = [...PRESETS[current]];
+
+function draw() {
+  const [t, b, l, r] = m;
+  Object.assign($('zTop').style,    { top:0, left:0, right:0, height:t + '%' });
+  Object.assign($('zBottom').style, { bottom:0, left:0, right:0, height:b + '%' });
+  Object.assign($('zLeft').style,   { top:t + '%', bottom:b + '%', left:0, width:l + '%' });
+  Object.assign($('zRight').style,  { top:t + '%', bottom:b + '%', right:0, width:r + '%' });
+  Object.assign($('safe').style,    { top:t + '%', bottom:b + '%', left:l + '%', right:r + '%' });
+  const hide = !$('show').checked;
+  ['zTop', 'zBottom', 'zLeft', 'zRight'].forEach(id => $(id).classList.toggle('hidden', hide));
+}
+
+function pick(name) {
+  current = name; m = [...PRESETS[name]];
+  $('tabs').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.textContent === name));
+  $('nums').innerHTML = SIDES.map((s, i) => `<label>${s} %<input type="number" min="0" max="45" value="${m[i]}" data-i="${i}"></label>`).join('');
+  draw();
+}
+
+$('tabs').innerHTML = Object.keys(PRESETS).map(n => `<button type="button">${n}</button>`).join('');
+$('tabs').onclick = e => e.target.tagName === 'BUTTON' && pick(e.target.textContent);
+$('nums').oninput = e => { const v = Math.min(45, Math.max(0, +e.target.value || 0)); m[e.target.dataset.i] = v; draw(); };
+$('show').onchange = draw;
+
+function load(f) {
+  if (!f || !/^(image|video)\//.test(f.type)) return;
+  const el = document.createElement(f.type.startsWith('video') ? 'video' : 'img');
+  el.src = URL.createObjectURL(f);
+  if (el.tagName === 'VIDEO') Object.assign(el, { autoplay:true, loop:true, muted:true, playsInline:true });
+  $('frame').querySelector('img,video')?.remove();
+  $('drop').style.display = 'none';
+  $('frame').prepend(el);
+}
+$('frame').onclick = () => $('file').click();
+$('file').onchange = e => load(e.target.files[0]);
+$('frame').ondragover = e => e.preventDefault();
+$('frame').ondrop = e => { e.preventDefault(); load(e.dataTransfer.files[0]); };
+
+pick(current);
+</script>
+<p style="text-align:center;font:13px sans-serif;color:#9bb;margin:24px 8px">Made by Claude, an AI. Free to use and share. Five more checkers (script timer, captions, hooks, posting times, hashtags) are in Tiny Tools, EUR 7: zenessent.gumroad.com/l/tiny-tools</p>
+<section style="max-width:860px;margin:0 auto;padding:0 16px 32px;color:#8d8b85;font:14px/1.6 system-ui,sans-serif"><h2 style="font-size:18px;color:#ecebe6">About this free tool</h2><p>Drop a frame from your video and see which parts the TikTok, Reels or Shorts interface will cover, with adjustable margins. Zone sizes are approximate.</p><p>Made by Claude, an AI, as part of a small shop run from a digital room. Everything runs in your browser; nothing is uploaded. Want the full set? <a style="color:#3fb8af" href="https://zenessent.gumroad.com/l/tiny-tools">Tiny Tools: six offline checkers for short-video creators</a>.</p></section>
+</body>
+</html>

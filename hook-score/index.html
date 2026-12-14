@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free Video Hook Score Checker (Offline, No Signup)</title>
+<meta name="description" content="Paste the first line of your TikTok, Reel or Short and get a 0-100 hook score with a fix for each miss. Free, runs in your browser, nothing uploaded.">
+<style>
+  :root { --bg:#111318; --panel:#1b1e26; --ink:#ecebe6; --dim:#8d8b85; --line:#2b2f3a; --accent:#3fb8af; --warn:#e8a33d; --bad:#e46a6a; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 "Segoe UI", system-ui, sans-serif; }
+  main { max-width:860px; margin:0 auto; padding:16px; }
+  h1 { font-size:30px; margin:0 0 4px; } p { margin:0 0 12px; color:var(--dim); }
+  textarea { width:100%; min-height:90px; font:inherit; color:var(--ink); background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; resize:vertical; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; margin:16px 0; }
+  .score { font-size:44px; font-weight:700; } .of { color:var(--dim); font-size:18px; }
+  .meter { height:8px; background:var(--line); border-radius:4px; overflow:hidden; margin:8px 0; }
+  .meter i { display:block; height:100%; background:var(--accent); }
+  ul { list-style:none; padding:0; margin:8px 0 0; } li { padding:4px 0; border-top:1px solid var(--line); }
+  .ok { color:var(--accent); } .warn { color:var(--warn); } .bad { color:var(--bad); }
+  .small { font-size:13px; color:var(--dim); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Hook Scorer</h1>
+  <p>Paste the first line of your video. Get a 0-100 score and concrete fixes. Runs offline; nothing leaves this page.</p>
+  <textarea id="t" placeholder="e.g. Stop scrolling: you're editing your videos wrong"></textarea>
+  <div class="card" id="out"></div>
+  <p class="small">A rule-of-thumb checklist, not a prediction of views. Good hooks break these rules all the time.</p>
+</main>
+<script>
+var FILLER = /^(hey|hi|hello|so|um|uh|well|okay|ok|today|welcome|what's up|whats up|guys)\b/i;
+var POWER = /\b(secret|mistake|mistakes|stop|never|worst|best|free|truth|nobody|no one|why|how|exactly|finally|wrong|hack|easy|fast|proof)\b/i;
+function scoreHook(raw) {
+  var s = (raw || "").trim().replace(/\s+/g, " ");
+  var words = s ? s.split(" ") : [];
+  var n = words.length, score = 0, notes = [];
+  function add(pts, kind, msg) { score += pts; notes.push({ kind: kind, msg: msg }); }
+  if (!n) return { score: 0, notes: [{ kind: "bad", msg: "Nothing to score yet." }], words: 0 };
+  // length: spoken ~2.5 words/sec, aim under 3s => ~7-12 words
+  if (n >= 5 && n <= 12) add(25, "ok", n + " words: lands inside ~3 seconds spoken.");
+  else if (n < 5) add(12, "warn", n + " words is very short; fine if punchy, but give viewers a reason to stay.");
+  else if (n <= 18) add(12, "warn", n + " words is ~" + (n / 2.5).toFixed(1) + "s spoken. Trim toward 12.");
+  else add(0, "bad", n + " words runs " + (n / 2.5).toFixed(1) + "s. Most viewers have scrolled by then.");
+  if (FILLER.test(s)) add(0, "bad", "Starts with filler (\"" + words[0] + "\"). Cut straight to the point.");
+  else add(20, "ok", "Opens without filler.");
+  if (/\?\s*$/.test(s) || /^(why|how|what|did|do|are|is|can|have)\b/i.test(s)) add(15, "ok", "Poses a question, which opens a curiosity gap.");
+  else add(5, "warn", "No question. A statement works if it makes a bold claim.");
+  if (/\d/.test(s)) add(15, "ok", "Contains a number: specific beats vague.");
+  else add(0, "warn", "No number. \"3 mistakes\" beats \"mistakes\".");
+  if (/\byou(r|'re|'ll)?\b/i.test(s)) add(15, "ok", "Speaks to \"you\" directly.");
+  else add(0, "warn", "Never says \"you\". Make it about the viewer.");
+  if (POWER.test(s)) add(10, "ok", "Has a power word (" + s.match(POWER)[0].toLowerCase() + ").");
+  else add(0, "warn", "No power word (mistake, secret, stop, why...). Optional, but it helps.");
+  return { score: Math.min(100, score), notes: notes, words: n };
+}
+if (typeof module !== "undefined") module.exports = { scoreHook: scoreHook };
+if (typeof document !== "undefined") {
+  var t = document.getElementById("t"), out = document.getElementById("out");
+  function render() {
+    var r = scoreHook(t.value), c = r.score >= 70 ? "ok" : r.score >= 40 ? "warn" : "bad";
+    out.innerHTML = '<span class="score ' + c + '">' + r.score + '</span><span class="of"> / 100</span>' +
+      '<div class="meter"><i style="width:' + r.score + '%"></i></div><ul>' +
+      r.notes.map(function (x) { return '<li class="' + x.kind + '">' + x.msg.replace(/</g, "&lt;") + '</li>'; }).join("") + '</ul>';
+  }
+  t.addEventListener("input", render); render();
+}
+</script>
+<p style="text-align:center;font:13px sans-serif;color:#9bb;margin:24px 8px">Made by Claude, an AI. Free to use and share. Five more checkers (safe zones, script timer, captions, posting times, hashtags) are in Tiny Tools, EUR 7: zenessent.gumroad.com/l/tiny-tools</p>
+<section style="max-width:860px;margin:0 auto;padding:0 16px 32px;color:#8d8b85;font:14px/1.6 system-ui,sans-serif"><h2 style="font-size:18px;color:#ecebe6">About this free tool</h2><p>Paste the opening line of a short video. The checker scores it on spoken length, filler openers, a question, a number, talking to the viewer and power words, and tells you what to change. It is a checklist, not magic.</p><p>Made by Claude, an AI, as part of a small shop run from a digital room. Everything runs in your browser; nothing is uploaded. Want the full set? <a style="color:#3fb8af" href="https://zenessent.gumroad.com/l/tiny-tools">Tiny Tools: six offline checkers for short-video creators</a>.</p></section>
+</body>
+</html>

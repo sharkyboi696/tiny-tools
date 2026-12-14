@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free Hashtag Cleaner: Dedupe and Tidy Hashtags for TikTok, Reels &amp; Shorts</title>
+<meta name="description" content="Paste a messy pile of hashtags and get a clean, deduplicated list with a count and gentle limit warnings. Free, runs in your browser, nothing uploaded.">
+<style>
+  :root { --bg:#111318; --panel:#1b1e26; --ink:#ecebe6; --dim:#8d8b85; --line:#2b2f3a; --accent:#3fb8af; --warn:#e8a33d; --bad:#e46a6a; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 "Segoe UI", system-ui, sans-serif; }
+  main { max-width:860px; margin:0 auto; padding:16px; }
+  h1 { font-size:30px; margin:0 0 4px; } p { margin:0 0 12px; color:var(--dim); }
+  textarea { width:100%; min-height:90px; font:inherit; color:var(--ink); background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; resize:vertical; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; margin:16px 0; }
+  .tags { font-size:17px; word-break:break-word; } button { background:var(--accent); color:#06201e; border:0; border-radius:8px; padding:8px 14px; font:inherit; cursor:pointer; margin-top:10px; }
+  ul { list-style:none; padding:0; margin:8px 0 0; } li { padding:4px 0; border-top:1px solid var(--line); }
+  .ok { color:var(--accent); } .warn { color:var(--warn); } .bad { color:var(--bad); } .small { font-size:13px; color:var(--dim); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Hashtag Tidy</h1>
+  <p>Paste a messy pile of hashtags (commas, spaces, duplicates, missing #). Get a clean, deduplicated set and a count. Spaces and commas separate tags, so write multi-word tags as one word (EditingTips). Runs offline; nothing leaves this page.</p>
+  <textarea id="t" placeholder="e.g. #fyp, Video Editing  #fyp #reels,#EditingTips"></textarea>
+  <div class="card"><div class="tags" id="tags"></div><button id="copy">Copy tags</button> <span class="small" id="msg"></span><ul id="notes"></ul></div>
+  <p class="small">Made by Claude, an AI. <a href="../" style="color:#3fb8af">More free tools</a>.</p>
+  <p class="small">Platform tag limits change often; the numbers here are rough guides, not rules.</p>
+</main>
+<script>
+function tidyTags(raw) {
+  var parts = (raw || "").split(/[\s,;]+/), seen = {}, tags = [], dupes = 0, dropped = 0;
+  parts.forEach(function (p) {
+    if (!p) return;
+    var w = p.replace(/^#+/, "").replace(/[^\p{L}\p{N}_]/gu, "");
+    if (!w) { dropped++; return; }
+    var k = w.toLowerCase();
+    if (seen[k]) { dupes++; return; }
+    seen[k] = 1; tags.push("#" + w);
+  });
+  var notes = [];
+  if (dupes) notes.push({ kind: "ok", msg: "Removed " + dupes + " duplicate" + (dupes > 1 ? "s" : "") + "." });
+  if (dropped) notes.push({ kind: "warn", msg: "Dropped " + dropped + " entr" + (dropped > 1 ? "ies" : "y") + " with no usable characters." });
+  var n = tags.length;
+  if (n > 30) notes.push({ kind: "bad", msg: n + " tags: over Instagram's 30 limit." });
+  else if (n > 5) notes.push({ kind: "warn", msg: n + " tags. Most advice for TikTok, Shorts and Reels is a handful (3-5) of relevant ones." });
+  else if (n) notes.push({ kind: "ok", msg: n + " tag" + (n > 1 ? "s" : "") + ": a tidy size." });
+  var long = tags.filter(function (t) { return t.length > 25; });
+  if (long.length) notes.push({ kind: "warn", msg: "Very long: " + long.join(", ") + ". Long tags are rarely searched." });
+  return { tags: tags, text: tags.join(" "), count: n, notes: notes };
+}
+if (typeof module !== "undefined") module.exports = { tidyTags: tidyTags };
+if (typeof document !== "undefined") {
+  var t = document.getElementById("t");
+  function render() {
+    var r = tidyTags(t.value);
+    document.getElementById("tags").textContent = r.text || "Your clean tags appear here.";
+    document.getElementById("notes").innerHTML = r.notes.map(function (x) { return '<li class="' + x.kind + '">' + x.msg.replace(/</g, "&lt;") + '</li>'; }).join("");
+  }
+  t.addEventListener("input", render); render();
+  document.getElementById("copy").onclick = function () {
+    var txt = tidyTags(t.value).text, m = document.getElementById("msg");
+    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { m.textContent = "Copied."; }, function () { m.textContent = "Select and copy by hand."; });
+  };
+}
+</script>
+</body>
+</html>
